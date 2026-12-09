@@ -669,7 +669,7 @@ token goes in the file `ARCHYTAN_RUNNER_TOKEN_PATH` names. `setup.sh` shows
 both steps:
 
 ```sh
-docker run --rm --entrypoint callergen ghcr.io/high-archytech-solutions/archytan-lite:2.9.0 \
+docker run --rm --entrypoint callergen ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 \
   -caller-id runner -role runner -json
 ```
 
@@ -679,7 +679,7 @@ choosing; the gate's container has to mount the same volume at `/data`. (In
 this example Compose names it `archytan-gated-runner_gate-data`.)
 
 ```sh
-docker run --rm -v my-gate-data:/data --entrypoint keygen ghcr.io/high-archytech-solutions/archytan-lite:2.9.0 \
+docker run --rm -v my-gate-data:/data --entrypoint keygen ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 \
   -out /data/signing_key.pem
 ```
 
@@ -706,7 +706,7 @@ needs:
 - copy in the executor:
 
   ```dockerfile
-  COPY --from=ghcr.io/high-archytech-solutions/archytan-lite:2.9.0 \
+  COPY --from=ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 \
     /usr/local/bin/archytan-lite-runner /usr/local/bin/
   ```
 

@@ -77,7 +77,7 @@ The core of it, if you'd rather type the commands yourself:
 ```sh
 docker volume create archytan-quickstart
 docker run --rm -v archytan-quickstart:/data --entrypoint keygen \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.9.0 -out /data/signing_key.pem
+  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 -out /data/signing_key.pem
 docker run -d --name archytan-quickstart -p 127.0.0.1:8421:8421 -v archytan-quickstart:/data \
   -e ARCHYTAN_LITE_CALLER_TOKEN=quickstart-token \
   -e ARCHYTAN_LITE_DB_PATH=/data/archytan.db \
@@ -85,7 +85,7 @@ docker run -d --name archytan-quickstart -p 127.0.0.1:8421:8421 -v archytan-quic
   -e ARCHYTAN_LITE_POLICY_PATH=/usr/local/share/archytan-lite/examples/policy.json \
   -e ARCHYTAN_LITE_INSTANCE_URN=urn:archytan-lite:instance:quickstart \
   -e ARCHYTAN_LITE_CAPABILITIES=on \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.9.0
+  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0
 
 curl -s http://127.0.0.1:8421/v1/authorize \
   -H "Authorization: Bearer quickstart-token" -H "Content-Type: application/json" \
@@ -148,7 +148,7 @@ a session it already authenticated. It is unsafe for an AI agent, which
 could simply claim `admin`. Give each caller its own credential instead:
 
 ```sh
-docker run --rm --entrypoint callergen ghcr.io/high-archytech-solutions/archytan-lite:2.9.0 \
+docker run --rm --entrypoint callergen ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 \
   -caller-id agent-invoices -role support_agent
 ```
 
@@ -176,7 +176,7 @@ Both exit nonzero on a finding, so either can gate a CI pipeline:
 
 ```sh
 docker run --rm -v "$PWD/config:/etc/archytan-lite:ro" --entrypoint policylint \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.9.0 \
+  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 \
   -policy /etc/archytan-lite/policy.json -callers /etc/archytan-lite/callers.json
 ```
 
@@ -289,6 +289,18 @@ tested against moto's KMS emulation; and for Google Cloud KMS and Azure
 Key Vault, written from each provider's documentation and not yet tested.
 The published image has no shell or cloud CLI, so build an image from it
 that adds what your signer needs.
+
+From 2.10.0 a checkpoint can be post-quantum: set
+`ARCHYTAN_LITE_CHECKPOINT_ALGORITHM` to `ml-dsa-87` or `ml-dsa-65` (FIPS 204
+ML-DSA). Every receipt's signature is part of the chain hash, so one ML-DSA
+checkpoint over the chain's tip covers every receipt before it, with
+nothing re-signed. `checkpoints/openssl-mldsa.sh` signs with OpenSSL 3.5 or
+later and a key file, and it's tested: the gate, `--verify-chain` and the
+export's verifier check what OpenSSL signed. The key file lives wherever
+the script runs, so use it to try ML-DSA, and keep a production key in a
+KMS or HSM that signs ML-DSA. If yours signs ECDSA but not ML-DSA yet,
+`ecdsa-p384-sha384` is the curve the NSA's CNSA guidance keeps. It isn't
+post-quantum.
 
 If the signer can't sign when the gate starts, the gate doesn't start. Once
 it's running, a failing signer never holds up a decision: `/v1/healthz`
@@ -415,7 +427,7 @@ generate the gate's signing key, keeping the public key it prints for step
 ```sh
 docker volume create archytan-lite
 docker run --rm -v archytan-lite:/data --entrypoint keygen \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.9.0 -out /data/signing_key.pem
+  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 -out /data/signing_key.pem
 docker run -d --name archytan-lite -p 127.0.0.1:8421:8421 \
   -v archytan-lite:/data -v "$PWD/config:/etc/archytan-lite:ro" \
   -e ARCHYTAN_LITE_CALLERS_PATH=/etc/archytan-lite/callers.json \
@@ -424,7 +436,7 @@ docker run -d --name archytan-lite -p 127.0.0.1:8421:8421 \
   -e ARCHYTAN_LITE_SIGNING_KEY_PATH=/data/signing_key.pem \
   -e ARCHYTAN_LITE_INSTANCE_URN=urn:archytan-lite:instance:agents \
   -e ARCHYTAN_LITE_CAPABILITIES=on \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.9.0
+  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0
 ```
 
 ### 3. Map the tools you want the agent to have
@@ -600,7 +612,7 @@ startup rather than falling back to a default.
 | `ARCHYTAN_LITE_MODE` | `observe` logs a would-be BLOCK and allows it, for rolling out a new policy against real traffic. Also needs `ARCHYTAN_LITE_OBSERVE_MODE_CONFIRM` set to the exact phrase the startup error names. Default `enforce`. |
 | `ARCHYTAN_LITE_LICENSE_PATH` | A paid plan's license file. A missing or expired license never affects authorization. |
 | `ARCHYTAN_LITE_RECEIPT_VERSION` | `1` keeps minting version 1 receipts while clients older than 2.1.0 are upgraded. Default `2`. |
-| `ARCHYTAN_LITE_CHECKPOINT_SIGNER`, `ARCHYTAN_LITE_CHECKPOINT_PUBLIC_KEY_PATH`, `ARCHYTAN_LITE_CHECKPOINT_ALGORITHM` | Turn on checkpoints, all three together: the signer command as a JSON array, the checkpoint key's public half as a PEM file, and its algorithm (`ed25519`, `ecdsa-p256-sha256`, `ecdsa-p384-sha384`, `rsa-pss-sha256` or `rsa-pkcs1v15-sha256`). Setting only some stops the gate at startup. |
+| `ARCHYTAN_LITE_CHECKPOINT_SIGNER`, `ARCHYTAN_LITE_CHECKPOINT_PUBLIC_KEY_PATH`, `ARCHYTAN_LITE_CHECKPOINT_ALGORITHM` | Turn on checkpoints, all three together: the signer command as a JSON array, the checkpoint key's public half as a PEM file, and its algorithm (`ed25519`, `ecdsa-p256-sha256`, `ecdsa-p384-sha384`, `rsa-pss-sha256`, `rsa-pkcs1v15-sha256`, or from 2.10.0 the post-quantum `ml-dsa-65` and `ml-dsa-87`). Setting only some stops the gate at startup. |
 | `ARCHYTAN_LITE_CHECKPOINT_EVERY`, `ARCHYTAN_LITE_CHECKPOINT_INTERVAL`, `ARCHYTAN_LITE_CHECKPOINT_TIMEOUT` | When to make a checkpoint and how long a signer may run. Defaults `1000` receipts, `5m` and `30s`. |
 | `ARCHYTAN_LITE_TRUSTED_PUBLIC_KEYS_HEX` | For `--verify-chain` and `--export-chain`: every public key that ever signed a receipt in this database, comma-separated. `--export-chain` adds the current key itself. |
 | `ARCHYTAN_LITE_CHECKPOINT_RETIRED_PUBLIC_KEY_PATHS` | For `--verify-chain` and `--export-chain`: earlier checkpoint public keys, separated like `PATH`. |
