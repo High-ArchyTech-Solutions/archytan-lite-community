@@ -1,0 +1,161 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://high-archy.tech/schemas/receipt.v3.json",
+  "title": "Archytan Lite decision receipt, version 3",
+  "description": "One signed decision, as minted by Archytan Lite 2.11 and later with ARCHYTAN_LITE_RECEIPT_VERSION=3. It records everything a version 2 receipt does, plus pq_algorithm, and carries two signatures over the same intent_hash under the ARCHYTAN_LITE_RECEIPT_V3: tag: the gate's Ed25519 signature and its ML-DSA-87 signature (FIPS 204, post-quantum). A verifier accepts it only when both verify. Every field is covered by both signatures except seq and chain_hash, which the hash chain protects; a v3 chain link covers both signatures. The request's idempotency key is signed too but never serialized, so a client verifies with the key it sent. An ALLOW receipt is returned in the /v1/authorize response under \"receipt\"; a BLOCK receipt is recorded and exported but never returned. Verify a receipt as received, never re-serialized. Schema validation checks shape only; integrity comes from the signatures and the chain. See internal/receipt/v3.go and docs/receipts-v3.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receipt_version",
+    "receipt_id",
+    "operator_urn",
+    "trace_id",
+    "created_at",
+    "action",
+    "resource_type",
+    "resource_id",
+    "resource_tenant_id",
+    "actor_uid",
+    "actor_role",
+    "caller_id",
+    "decision",
+    "mode",
+    "observe_override",
+    "policy_sha256",
+    "callers_sha256",
+    "otel_trace_id",
+    "pq_algorithm",
+    "intent_hash",
+    "signature",
+    "pq_signature",
+    "seq",
+    "chain_hash"
+  ],
+  "properties": {
+    "receipt_version": {
+      "const": 3,
+      "description": "The receipt format: 3, hybrid Ed25519 and ML-DSA-87. Version 2 receipts are described by receipt.v2.json."
+    },
+    "receipt_id": {
+      "type": "string",
+      "pattern": "^rcpt_[0-9a-f]{32}$",
+      "description": "\"rcpt_\" followed by 16 random bytes in hex."
+    },
+    "operator_urn": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The gate instance that made the decision (ARCHYTAN_LITE_INSTANCE_URN)."
+    },
+    "trace_id": {
+      "type": "string",
+      "pattern": "^trc_[0-9a-f]{16}$",
+      "description": "The gate's per-request trace id, the same value a refused caller receives."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the decision was made: RFC 3339 in UTC with nanoseconds, exactly as signed and as stored. Verify against this text as received."
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The action requested, as named in policy.json."
+    },
+    "resource_type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The type of the resource the action targets."
+    },
+    "resource_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The resource the action targets. Signed, so it can't be redacted without breaking verification."
+    },
+    "resource_tenant_id": {
+      "type": "string",
+      "description": "The tenant the request named on the resource, empty when it named none."
+    },
+    "actor_uid": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The actor identifier the caller supplied."
+    },
+    "actor_role": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The role the decision was made against: the credential's role in bound mode, the request's in shared-secret mode."
+    },
+    "caller_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The authenticated credential: its caller_id from the callers file in bound mode, \"shared-secret-caller\" in shared-secret mode."
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "ALLOW",
+        "BLOCK",
+        "HOLD"
+      ],
+      "description": "The decision. HOLD (Archytan Lite 2.9.0 and later) answers a request a rule with a hold would otherwise allow; it carries no capability, and the chain later holds exactly one ALLOW or BLOCK resolving it, whose idempotency_key is \"hold:\" followed by the HOLD receipt's receipt_id. An approval or denial names the approver in caller_id, actor_uid and actor_role; an expiry names the caller that asked."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "enforce",
+        "observe"
+      ],
+      "description": "The gate's mode when it decided."
+    },
+    "observe_override": {
+      "type": "boolean",
+      "description": "True only when observe mode turned what would have been a BLOCK into this ALLOW."
+    },
+    "policy_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Hex SHA-256 of the policy file bytes the decision was made against: the same hash Archytan Strategos records for an applied change."
+    },
+    "callers_sha256": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$",
+      "description": "Hex SHA-256 of the callers file in bound mode, empty in shared-secret mode."
+    },
+    "otel_trace_id": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{32})?$",
+      "description": "The caller's W3C trace id from its traceparent header, empty when it sent none or an invalid one."
+    },
+    "pq_algorithm": {
+      "const": "ml-dsa-87",
+      "description": "The post-quantum algorithm of pq_signature. Signed, so it can't be relabelled; ml-dsa-87 is the only value version 3 accepts."
+    },
+    "intent_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Hex SHA-256 of the signed fields."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{128}$",
+      "description": "Hex Ed25519 signature by the gate's key over intent_hash, under the ARCHYTAN_LITE_RECEIPT_V3: tag."
+    },
+    "pq_signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]+$",
+      "minLength": 9254,
+      "maxLength": 9254,
+      "description": "Hex ML-DSA-87 signature (4,627 bytes) by the gate's post-quantum key over intent_hash, under the ARCHYTAN_LITE_RECEIPT_V3: tag: pure ML-DSA with the empty context string."
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Position in the gate's chain, starting at 1."
+    },
+    "chain_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Hex SHA-256 link to the receipt before it."
+    }
+  }
+}

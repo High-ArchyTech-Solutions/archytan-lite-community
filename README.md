@@ -77,7 +77,7 @@ The core of it, if you'd rather type the commands yourself:
 ```sh
 docker volume create archytan-quickstart
 docker run --rm -v archytan-quickstart:/data --entrypoint keygen \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 -out /data/signing_key.pem
+  ghcr.io/high-archytech-solutions/archytan-lite:2.11.0 -out /data/signing_key.pem
 docker run -d --name archytan-quickstart -p 127.0.0.1:8421:8421 -v archytan-quickstart:/data \
   -e ARCHYTAN_LITE_CALLER_TOKEN=quickstart-token \
   -e ARCHYTAN_LITE_DB_PATH=/data/archytan.db \
@@ -85,7 +85,7 @@ docker run -d --name archytan-quickstart -p 127.0.0.1:8421:8421 -v archytan-quic
   -e ARCHYTAN_LITE_POLICY_PATH=/usr/local/share/archytan-lite/examples/policy.json \
   -e ARCHYTAN_LITE_INSTANCE_URN=urn:archytan-lite:instance:quickstart \
   -e ARCHYTAN_LITE_CAPABILITIES=on \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0
+  ghcr.io/high-archytech-solutions/archytan-lite:2.11.0
 
 curl -s http://127.0.0.1:8421/v1/authorize \
   -H "Authorization: Bearer quickstart-token" -H "Content-Type: application/json" \
@@ -148,7 +148,7 @@ a session it already authenticated. It is unsafe for an AI agent, which
 could simply claim `admin`. Give each caller its own credential instead:
 
 ```sh
-docker run --rm --entrypoint callergen ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 \
+docker run --rm --entrypoint callergen ghcr.io/high-archytech-solutions/archytan-lite:2.11.0 \
   -caller-id agent-invoices -role support_agent
 ```
 
@@ -176,7 +176,7 @@ Both exit nonzero on a finding, so either can gate a CI pipeline:
 
 ```sh
 docker run --rm -v "$PWD/config:/etc/archytan-lite:ro" --entrypoint policylint \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 \
+  ghcr.io/high-archytech-solutions/archytan-lite:2.11.0 \
   -policy /etc/archytan-lite/policy.json -callers /etc/archytan-lite/callers.json
 ```
 
@@ -256,7 +256,10 @@ returns from a 2.4 gate, and
 [schemas/receipt.v1.json](schemas/receipt.v1.json) covers earlier gates and
 a 2.4 gate set to `ARCHYTAN_LITE_RECEIPT_VERSION=1`, and
 [schemas/receipts-export.v1.json](schemas/receipts-export.v1.json) the
-exports earlier releases wrote. An exported receipt carries the idempotency
+exports earlier releases wrote.
+[schemas/receipt.v3.json](schemas/receipt.v3.json) and
+[schemas/receipts-export.v3.json](schemas/receipts-export.v3.json) cover a
+gate that mints version 3 receipts (below). An exported receipt carries the idempotency
 key that recomputing its `intent_hash` needs, which a returned one never
 does. A schema checks shape only; a receipt is genuine when its signature
 and its chain verify.
@@ -308,6 +311,42 @@ keeps answering 200 and reports `"checkpoints": {"status": "degraded"}` for
 your monitoring to alert on. `--verify-chain` checks checkpoints with only
 the public key, and the auditor's verifier takes `--checkpoint-keys` and,
 for the lines your log pipeline kept, `--checkpoints <gate log>`.
+
+### Version 3 receipts: Ed25519 and ML-DSA
+
+From 2.11.0 the gate can sign every receipt twice, with its Ed25519 key and
+with an ML-DSA-87 key (FIPS 204), a signature scheme designed to resist
+quantum computers. A verifier accepts a version 3 receipt only when both
+signatures verify, so a forger would have to break both schemes, and the
+chain hash covers both. It's opt-in. Make the second key and start the gate
+with it:
+
+```sh
+docker run --rm -v archytan-quickstart:/data --entrypoint keygen \
+  ghcr.io/high-archytech-solutions/archytan-lite:2.11.0 \
+  -algorithm ml-dsa-87 -out /data/pq.pem
+docker run --rm -v archytan-quickstart:/data --entrypoint keygen \
+  ghcr.io/high-archytech-solutions/archytan-lite:2.11.0 \
+  -public-of /data/pq.pem > pq.pub.pem
+```
+
+```sh
+  -e ARCHYTAN_LITE_RECEIPT_VERSION=3 \
+  -e ARCHYTAN_LITE_PQ_SIGNING_KEY_PATH=/data/pq.pem \
+```
+
+Everything that checks receipts then needs `pq.pub.pem` as well as the
+Ed25519 key: the 2.3 clients (`pqPublicKey` in Node, `pq_public_key` in
+Python), the MCP gate from 2.10.0 (`ARCHYTAN_MCP_GATE_PQ_PUBLIC_KEY_PATH`),
+and `--verify-chain` and `--export-chain`
+(`ARCHYTAN_LITE_TRUSTED_PQ_PUBLIC_KEY_PATHS`). Without it they refuse a
+version 3 receipt; none of them falls back to checking the Ed25519
+signature alone. The Node client also needs a runtime whose OpenSSL has
+ML-DSA, as in Node 24. Upgrade those first, then switch the gate. An export
+from a gate with an ML-DSA key has a manifest signed by both keys, and the
+auditor's verifier checks it with `--trusted-pq-keys pq.pub.pem`. A version
+3 signature is 4,627 bytes against Ed25519's 64, so the receipt log grows
+faster.
 
 A person can countersign as well. The verifier in every export lets a
 witness, such as your CISO or an outside auditor, sign the same chain tip
@@ -427,7 +466,7 @@ generate the gate's signing key, keeping the public key it prints for step
 ```sh
 docker volume create archytan-lite
 docker run --rm -v archytan-lite:/data --entrypoint keygen \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0 -out /data/signing_key.pem
+  ghcr.io/high-archytech-solutions/archytan-lite:2.11.0 -out /data/signing_key.pem
 docker run -d --name archytan-lite -p 127.0.0.1:8421:8421 \
   -v archytan-lite:/data -v "$PWD/config:/etc/archytan-lite:ro" \
   -e ARCHYTAN_LITE_CALLERS_PATH=/etc/archytan-lite/callers.json \
@@ -436,7 +475,7 @@ docker run -d --name archytan-lite -p 127.0.0.1:8421:8421 \
   -e ARCHYTAN_LITE_SIGNING_KEY_PATH=/data/signing_key.pem \
   -e ARCHYTAN_LITE_INSTANCE_URN=urn:archytan-lite:instance:agents \
   -e ARCHYTAN_LITE_CAPABILITIES=on \
-  ghcr.io/high-archytech-solutions/archytan-lite:2.10.0
+  ghcr.io/high-archytech-solutions/archytan-lite:2.11.0
 ```
 
 ### 3. Map the tools you want the agent to have
@@ -611,11 +650,13 @@ startup rather than falling back to a default.
 | `ARCHYTAN_LITE_TRUST_PROXY_HEADERS` | `true` only behind a reverse proxy that sets `X-Forwarded-For` itself. Default `false`. |
 | `ARCHYTAN_LITE_MODE` | `observe` logs a would-be BLOCK and allows it, for rolling out a new policy against real traffic. Also needs `ARCHYTAN_LITE_OBSERVE_MODE_CONFIRM` set to the exact phrase the startup error names. Default `enforce`. |
 | `ARCHYTAN_LITE_LICENSE_PATH` | A paid plan's license file. A missing or expired license never affects authorization. |
-| `ARCHYTAN_LITE_RECEIPT_VERSION` | `1` keeps minting version 1 receipts while clients older than 2.1.0 are upgraded. Default `2`. |
+| `ARCHYTAN_LITE_RECEIPT_VERSION` | `1` keeps minting version 1 receipts while clients older than 2.1.0 are upgraded. From 2.11.0, `3` mints version 3 receipts, signed with Ed25519 and ML-DSA-87. Default `2`. |
+| `ARCHYTAN_LITE_PQ_SIGNING_KEY_PATH` | With `ARCHYTAN_LITE_RECEIPT_VERSION=3` only: the gate's ML-DSA-87 key, from `keygen -algorithm ml-dsa-87`. Either without the other stops the gate at startup. `--export-chain` reads it to sign the manifest with both keys. |
 | `ARCHYTAN_LITE_CHECKPOINT_SIGNER`, `ARCHYTAN_LITE_CHECKPOINT_PUBLIC_KEY_PATH`, `ARCHYTAN_LITE_CHECKPOINT_ALGORITHM` | Turn on checkpoints, all three together: the signer command as a JSON array, the checkpoint key's public half as a PEM file, and its algorithm (`ed25519`, `ecdsa-p256-sha256`, `ecdsa-p384-sha384`, `rsa-pss-sha256`, `rsa-pkcs1v15-sha256`, or from 2.10.0 the post-quantum `ml-dsa-65` and `ml-dsa-87`). Setting only some stops the gate at startup. |
 | `ARCHYTAN_LITE_CHECKPOINT_EVERY`, `ARCHYTAN_LITE_CHECKPOINT_INTERVAL`, `ARCHYTAN_LITE_CHECKPOINT_TIMEOUT` | When to make a checkpoint and how long a signer may run. Defaults `1000` receipts, `5m` and `30s`. |
 | `ARCHYTAN_LITE_TRUSTED_PUBLIC_KEYS_HEX` | For `--verify-chain` and `--export-chain`: every public key that ever signed a receipt in this database, comma-separated. `--export-chain` adds the current key itself. |
 | `ARCHYTAN_LITE_CHECKPOINT_RETIRED_PUBLIC_KEY_PATHS` | For `--verify-chain` and `--export-chain`: earlier checkpoint public keys, separated like `PATH`. |
+| `ARCHYTAN_LITE_TRUSTED_PQ_PUBLIC_KEY_PATHS` | For `--verify-chain` and `--export-chain`: the ML-DSA-87 public keys, current and retired, that version 3 receipts are checked against, as PEM files separated like `PATH`. A version 3 receipt with none given breaks the chain. |
 
 ## Verify the image you pulled
 
