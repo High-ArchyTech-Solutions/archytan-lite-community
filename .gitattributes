@@ -1,3 +1,13 @@
 # Shell scripts run under bash, which stops at the carriage return that
 # core.autocrlf would add on a Windows checkout ("$'\r': command not found").
 *.sh text eol=lf
+
+# The sample export is checked byte for byte: the signed manifest records the
+# SHA-256 of receipts.json and checkpoints.json, manifest.sig covers
+# manifest.json exactly as written, and every receipt names the SHA-256 of the
+# policy and callers files. A line-ending conversion on checkout would break
+# all of that, so git stores and checks these files out unchanged.
+examples/sample-receipts/export/*.json -text
+examples/sample-receipts/export/manifest.sig -text
+examples/sample-receipts/*.json -text
+examples/sample-receipts/public-key.txt -text

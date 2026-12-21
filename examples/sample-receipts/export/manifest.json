@@ -1,0 +1,23 @@
+{
+  "format": "archytan-lite-export-manifest-v2",
+  "exported_at": "2026-12-21T22:34:49Z",
+  "receipts_read_at": "2026-12-21T22:34:49Z",
+  "gate_public_key": "7b1f563ca36669ef192b065b8971639db67f1d082f12a5004ad8fb1b5d5f11d4",
+  "trusted_public_keys": [
+    "7b1f563ca36669ef192b065b8971639db67f1d082f12a5004ad8fb1b5d5f11d4"
+  ],
+  "operator_urn": "urn:archytan-lite:instance:sample",
+  "declared_mode": "enforce",
+  "declared_auth_mode": "bound",
+  "policy_sha256": "166075c3b16543e3bf092c2a1523bbf68c41f7c08c8c4f656f0e52b0b18af10c",
+  "receipt_count": 4,
+  "chain_tip": "95728da71100a7420316927722af7769c46b18f17242e6dae13c5a88c8946973",
+  "receipts_sha256": "5a2f33f9864e941d820e98cce211290f727b992d2949be275238974dda2b37a0",
+  "checkpoint_count": 0,
+  "latest_checkpoint_seq": 0,
+  "checkpoints_sha256": "adb443bfdf43b22cf86e2ee13abedcfa7340e847d1d771a3d9a28e77b1b172e3",
+  "chain_check_at_export": {
+    "ok": true,
+    "rows_checked": 4
+  }
+}

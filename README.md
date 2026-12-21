@@ -630,6 +630,17 @@ capabilities are spent, and anyone who can run Docker on the host can reach
 the sandbox directly. The example's README says what else it doesn't cover
 and what a deployment of your own needs.
 
+## Sample receipts you can check
+
+[examples/sample-receipts](examples/sample-receipts) holds four real
+receipts from the 2.11.0 image. An AI agent sets an initial credit line
+(ALLOW) and tries to raise it without the role for that (BLOCK). Another
+asks to pay an auto claim, which waits for a claims supervisor (HOLD) until
+she approves it on her own credential (ALLOW, naming her). One Docker
+command checks every signature and the chain with the verifier that comes
+with the export, and the README shows what happens when a receipt is
+edited. It's also [in Spanish](examples/sample-receipts/README.es.md).
+
 ## Configuration
 
 Set by environment variable. A missing required one stops the gate at

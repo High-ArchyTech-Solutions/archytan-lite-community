@@ -1,0 +1,78 @@
+# Checks the published sample receipts the way their README tells a reader
+# to, whenever the sample or this workflow changes: the export verifies with
+# the key next to it and prints exactly what both READMEs show, the policy and
+# callers files hash to what every receipt names, and an edited receipt or a
+# wrong key is refused. It never pulls the Archytan Lite image (the adoption
+# numbers count image pulls), only the Go image the README uses.
+name: Sample receipts
+
+on:
+  push:
+    branches: [main]
+    paths: ["examples/sample-receipts/**", ".gitattributes", ".github/workflows/sample-receipts.yml"]
+  pull_request:
+    paths: ["examples/sample-receipts/**", ".gitattributes", ".github/workflows/sample-receipts.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/sample-receipts
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The README's command verifies the export and prints what both READMEs show
+        run: |
+          docker run --rm -v "$PWD/export:/x" -w /x/verifier golang:1.27.5-alpine \
+            go run . --export .. --trusted-keys "$(cat public-key.txt)" > actual.txt
+          cat actual.txt
+          for readme in README.md README.es.md; do
+            python3 - "$readme" <<'EOF'
+          import sys
+          text = open(sys.argv[1], encoding="utf-8").read()
+          start = text.index("```text\nmanifest OK")
+          shown = text[start + len("```text\n"):text.index("```", start + 3)]
+          actual = open("actual.txt", encoding="utf-8").read()
+          if shown != actual:
+              sys.exit(f"{sys.argv[1]} shows different verifier output:\n{shown}\nactual:\n{actual}")
+          EOF
+          done
+
+      - name: The policy and callers files hash to what every receipt names
+        run: |
+          python3 - <<'EOF'
+          import hashlib, json, sys
+          receipts = json.load(open("export/receipts.json", encoding="utf-8"))["receipts"]
+          for name, field in (("policy.json", "policy_sha256"), ("callers.json", "callers_sha256")):
+              digest = hashlib.sha256(open(name, "rb").read()).hexdigest()
+              named = {r[field] for r in receipts}
+              if named != {digest}:
+                  sys.exit(f"{name} hashes to {digest}, receipts name {named}")
+              print(f"{name}: {digest} in all {len(receipts)} receipts")
+          EOF
+
+      - name: A receipt edited from BLOCK to ALLOW is refused
+        run: |
+          cp -r export /tmp/edited
+          sed -i 's/"decision":"BLOCK"/"decision":"ALLOW"/' /tmp/edited/receipts.json
+          ! cmp -s export/receipts.json /tmp/edited/receipts.json
+          if docker run --rm -v /tmp/edited:/x -w /x/verifier golang:1.27.5-alpine \
+              go run . --export .. --trusted-keys "$(cat public-key.txt)" 2> err.txt; then
+            echo "an edited export verified"; exit 1
+          fi
+          cat err.txt
+          grep -q "receipts.json does not match the SHA-256 in the signed manifest" err.txt
+
+      - name: A key that didn't sign the export is refused
+        run: |
+          if docker run --rm -v "$PWD/export:/x" -w /x/verifier golang:1.27.5-alpine \
+              go run . --export .. --trusted-keys 0000000000000000000000000000000000000000000000000000000000000001 2> err.txt; then
+            echo "the export verified under the wrong key"; exit 1
+          fi
+          cat err.txt
+          grep -q "does not verify under any trusted key" err.txt

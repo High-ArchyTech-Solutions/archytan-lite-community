@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "callers": [
+    {
+      "caller_id": "credit-agent",
+      "role": "credit_agent",
+      "token_sha256": "de2f82febfdbb79da43cf233cb32e718c903b1796c66bfea16816dae76379612"
+    },
+    {
+      "caller_id": "claims-agent",
+      "role": "claims_agent",
+      "token_sha256": "5be4d9b681b461eaf692c9806e6885c724cc0c1d6ea4cc9f92f08c1c5ebb0178"
+    },
+    {
+      "caller_id": "claims-supervisor",
+      "role": "claims_supervisor",
+      "token_sha256": "739f11a81eeaeec936a2c8c098ccce7658c6b0780ed7bfd2444e0671fe75d035"
+    }
+  ]
+}

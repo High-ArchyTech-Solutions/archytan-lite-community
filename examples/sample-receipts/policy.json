@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "actions": [
+    { "action": "credit_line.set_initial", "allowed_roles": ["credit_agent"] },
+    { "action": "credit_line.increase",    "allowed_roles": ["credit_risk_officer"] },
+    { "action": "claim.pay",               "allowed_roles": ["claims_agent"],
+      "hold": { "approver_roles": ["claims_supervisor"], "ttl_seconds": 900 } }
+  ]
+}
