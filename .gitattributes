@@ -11,3 +11,4 @@ examples/sample-receipts/export/*.json -text
 examples/sample-receipts/export/manifest.sig -text
 examples/sample-receipts/*.json -text
 examples/sample-receipts/public-key.txt -text
+lookback/*.mjs text eol=lf

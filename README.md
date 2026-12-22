@@ -18,6 +18,22 @@ the Community license, and the
 and [Python](https://pypi.org/project/archytan-lite/) clients are MIT.
 Product overview: [high-archy.tech/lite](https://high-archy.tech/lite).
 
+## Start here: what did your agent do last week?
+
+If you use Claude Code, this counts what it has already deleted, pushed,
+sent and installed on your machine. It reads the session files Claude Code
+keeps, makes no network connection and has no dependencies. It needs Node
+20.12 or newer:
+
+```sh
+git clone --depth 1 https://github.com/High-ArchyTech-Solutions/archytan-lite-community.git
+node archytan-lite-community/lookback/cli.mjs
+```
+
+[lookback/](lookback/README.md) says what it counts and what it misses. You
+can also [try it in the browser](https://high-archy.tech/lookback), where the
+file isn't uploaded.
+
 ## The MCP challenge: try to get past it
 
 One command starts a gate, puts the reference MCP filesystem server behind

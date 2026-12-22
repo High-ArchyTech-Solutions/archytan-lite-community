@@ -1,0 +1,30 @@
+# Tests the look-back tool on the systems people run it on. It pulls no image.
+name: Look-back
+
+on:
+  push:
+    branches: [main]
+    paths: ["lookback/**", ".github/workflows/lookback.yml"]
+  pull_request:
+    paths: ["lookback/**", ".github/workflows/lookback.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ["20.12.0", "24"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: lookback
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test

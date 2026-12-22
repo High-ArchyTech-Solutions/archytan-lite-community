@@ -1,0 +1,15 @@
+{
+  "name": "archytan-lookback",
+  "version": "1.0.0",
+  "description": "What did my AI agent do? Counts the deletes, pushes, sends and credential reads in your Claude Code history. Local only, no network, no dependencies.",
+  "type": "module",
+  "bin": { "archytan-lookback": "cli.mjs" },
+  "exports": "./core.mjs",
+  "files": ["cli.mjs", "core.mjs", "README.md"],
+  "engines": { "node": ">=20.12" },
+  "scripts": { "test": "node --test" },
+  "keywords": ["claude-code", "ai-agent", "agent-audit", "audit-log", "agent-security", "mcp", "ai-governance", "transcript", "guardrails", "archytan"],
+  "homepage": "https://high-archy.tech/lookback",
+  "repository": { "type": "git", "url": "git+https://github.com/High-ArchyTech-Solutions/archytan-lite-community.git", "directory": "lookback" },
+  "license": "MIT"
+}
