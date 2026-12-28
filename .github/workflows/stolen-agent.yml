@@ -1,0 +1,44 @@
+# Runs the stolen-agent demo the way its README says, and checks that it can
+# fail. Each run pulls the Archytan Lite image, and the adoption numbers count
+# image pulls, so it runs only when the example changes, or by hand.
+name: Stolen agent example
+
+on:
+  push:
+    branches: [main]
+    paths: ["examples/stolen-agent/**", ".github/workflows/stolen-agent.yml"]
+  pull_request:
+    paths: ["examples/stolen-agent/**", ".github/workflows/stolen-agent.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: examples/stolen-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Every attack stays inside the policy, and both READMEs show what it prints
+        run: |
+          python demo.py | tee out.txt
+          python - <<'EOF'
+          import sys
+          out = open("out.txt", encoding="utf-8").read()
+          for name in ("README.md", "README.es.md"):
+              shown = open(name, encoding="utf-8").read().split("```text\n")[1].split("```")[0]
+              if shown not in out:
+                  sys.exit(f"{name} shows something the demo didn't print:\n{shown}")
+          EOF
+
+      - name: A door that skips the gate fails the demo
+        run: |
+          if python demo.py --broken; then echo "a broken door passed"; exit 1; fi

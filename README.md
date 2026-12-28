@@ -623,6 +623,16 @@ of them does. The controllers are simulated. The gate is the published
 standalone verifier. It needs Docker and Python, takes about 15 seconds,
 and its README says what it doesn't cover.
 
+## What a thief gets with your agent's credential
+
+[examples/stolen-agent](examples/stolen-agent) steals a support agent's
+credential and goes after a made-up database of 10,000 customers. With the
+database password, one query takes all of them. With Archytan Lite deciding
+each record, the same credential takes 20, the policy's hourly limit, and an
+export waits for a supervisor the thief can't be. It needs Docker and
+Python, takes about 30 seconds, and its README says what it doesn't cover.
+It's also [in Spanish](examples/stolen-agent/README.es.md).
+
 ## Run an agent's commands only through the gate
 
 The gate can only govern an actuator that asks it first. For commands and

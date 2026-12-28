@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "actions": [
+    { "action": "customer.read", "allowed_roles": ["support_agent"],
+      "assertions": { "max_per_window": 20, "window_seconds": 3600 } },
+    { "action": "customer.export", "allowed_roles": ["support_agent"],
+      "hold": { "approver_roles": ["supervisor"], "ttl_seconds": 900 } }
+  ]
+}
